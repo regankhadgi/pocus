@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101512">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pocus">
+  <link rel="apple-touch-icon" href="/icon.png">
+  <link rel="icon" href="/icon.png">
+  <title>Pocus</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background: #101512; color: #f1f3e7;
+      --panel: #171e19; --line: #303b33; --muted: #a9b6ab;
+      --mint: #b9efb5; --accent: var(--mint); --ink: #101512;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    main {
+      width: min(100%, 470px); margin: 0 auto;
+      padding: max(20px, env(safe-area-inset-top)) 17px max(24px, env(safe-area-inset-bottom));
+    }
+    header { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
+    h1, h2 { font-family: ui-serif, Georgia, serif; margin: 0; }
+    h1 { font-size: 2rem; line-height: 1.2; }
+    h2 { font-size: 1.4rem; }
+    .mark { width: 43px; height: 43px; border-radius: 12px; }
+    .card { border: 1px solid var(--line); border-radius: 21px; background: var(--panel); padding: 18px; }
+    .switch {
+      display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line);
+      border-radius: 14px; background: var(--ink);
+    }
+    button {
+      border: 1px solid var(--line); border-radius: 11px; min-height: 44px;
+      padding: 0.6rem 0.95rem; background: var(--panel); color: inherit;
+      font: 600 0.95rem/1.18 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    }
+    button:disabled { opacity: 0.5; }
+    button:focus-visible, summary:focus-visible, input:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+    .switch button { flex: 1; border: 0; background: transparent; color: var(--muted); }
+    .switch button[aria-pressed="true"] { background: var(--line); color: #f1f3e7; }
+    nav { margin-bottom: 13px; }
+    .timer-card { display: grid; gap: 19px; justify-items: center; }
+    .phases { width: min(100%, 270px); }
+    .phases button[aria-pressed="true"] { color: var(--accent); opacity: 1; }
+    .dial {
+      width: min(100%, 265px); aspect-ratio: 1; position: relative; display: grid;
+      place-items: center; border-radius: 50%;
+      background: repeating-conic-gradient(from -1deg, #708478 0deg 0.7deg, transparent 0.7deg 6deg);
+    }
+    .dial::before {
+      content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--panel);
+    }
+    .ring {
+      position: absolute; inset: 20px; border-radius: 50%;
+      background: conic-gradient(var(--accent) var(--sweep, 360deg), var(--line) 0deg);
+    }
+    .ring::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--panel); }
+    .readout { position: relative; text-align: center; }
+    #time { font: 300 clamp(2.6rem, 13vw, 4.1rem)/1.1 ui-monospace, Menlo, monospace; letter-spacing: -0.075em; }
+    #stage { color: var(--accent); font: 600 0.76rem ui-monospace, Menlo, monospace; text-transform: uppercase; letter-spacing: 0.18em; margin: 8px 0 0; }
+    .actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .primary { border-color: transparent; background: var(--accent); color: var(--ink); min-width: 135px; }
+    details { margin-top: 13px; }
+    summary { min-height: 44px; padding: 10px 0; color: var(--muted); }
+    form { display: grid; gap: 12px; margin: 6px 0 0; }
+    form label { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    input {
+      width: 75px; min-height: 44px; font: inherit; color: inherit; text-align: right;
+      border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--ink);
+    }
+    .total { margin-bottom: 13px; background: #1a2b20; border-color: #41584a; }
+    .total p { margin: 0; }
+    #total { font: 500 2.1rem/1.4 ui-monospace, Menlo, monospace; }
+    #count, #empty { color: var(--muted); }
+    ul { margin: 12px 0 0; padding: 0; list-style: none; }
+    li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 7px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+    li span { color: var(--mint); font-variant-numeric: tabular-nums; }
+    #connection { text-align: center; font-size: 0.86rem; color: var(--muted); min-height: 1.2em; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><img class="mark" src="/icon.png" alt=""><h1>Pocus</h1></header>
+    <nav class="switch" aria-label="Pocus">
+      <button id="timerTab" type="button" aria-pressed="true" aria-controls="timerPage">Timer</button>
+      <button id="historyTab" type="button" aria-pressed="false" aria-controls="historyPage">History</button>
+    </nav>
+    <section id="timerPage" aria-label="Timer">
+      <div class="timer-card card">
+        <div class="switch phases" role="group" aria-label="Timer phase">
+          <button id="focus" type="button" aria-pressed="true" disabled>Focus</button>
+          <button id="break" type="button" aria-pressed="false" disabled>Break</button>
+        </div>
+        <div class="dial">
+          <div id="ring" class="ring" aria-hidden="true"></div>
+          <div class="readout">
+            <div id="time" role="timer" aria-label="Remaining time">--:--</div>
+            <p id="stage">Connecting</p>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="toggle" class="primary" type="button" disabled>Start focus</button>
+          <button id="reset" type="button" disabled>Reset</button>
+        </div>
+      </div>
+      <details class="card" id="settings">
+        <summary>Timer settings</summary>
+        <form id="settingsForm">
+          <label>Focus minutes <input id="focusMinutes" type="number" inputmode="numeric" min="1" max="180" required></label>
+          <label>Break minutes <input id="breakMinutes" type="number" inputmode="numeric" min="1" max="60" required></label>
+          <button id="save" type="submit" disabled>Save durations</button>
+        </form>
+      </details>
+    </section>
+    <section id="historyPage" aria-label="Focus history" hidden>
+      <div class="total card">
+        <p>Total focus time</p>
+        <p id="total">—</p>
+        <p id="count"></p>
+      </div>
+      <div class="card">
+        <h2>Focus history</h2>
+        <p id="empty">Connecting to your Mac…</p>
+        <ul id="sessions"></ul>
+      </div>
+    </section>
+    <p id="connection" role="status">Connecting to your Mac…</p>
+    <noscript>Turn on JavaScript in Safari to use the Pocus companion.</noscript>
+  </main>
+  <script>
+    const byId = (id) => document.getElementById(id);
+    const fragment = location.hash.slice(1);
+    let key = fragment;
+    try {
+      key ||= localStorage.getItem("pocus-pairing-key");
+      if (fragment) localStorage.setItem("pocus-pairing-key", fragment);
+    } catch { /* The pairing link is still usable with storage disabled. */ }
+
+    let state;
+    let connected = false;
+    let changing = false;
+    let polling = false;
+    let sequence = 0;
+    let loadedHistoryCount;
+    let serverBase;
+    let sampleTime;
+    const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+    async function request(path, options = {}) {
+      const timeout = new AbortController();
+      const timer = setTimeout(() => timeout.abort(), 4000);
+      const headers = { "X-Pocus-Key": key, ...options.headers };
+      try {
+        const response = await fetch(path, { ...options, headers, signal: timeout.signal, cache: "no-store" });
+        if (!response.ok) throw Object.assign(new Error("Request failed"), { status: response.status });
+        return await response.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function report(message) {
+      if (byId("connection").textContent !== message) byId("connection").textContent = message;
+    }
+
+    function apply(next, requestedAt) {
+      const first = !state;
+      state = next;
+      connected = true;
+      sampleTime = performance.now();
+      serverBase = next.serverTime + (sampleTime - requestedAt) / 2;
+      report("Connected to your Mac");
+      if (first || !byId("settings").open) loadDurations();
+      render();
+      void loadHistory();
+    }
+
+    function markDisconnected(error) {
+      connected = false;
+      report(error.status === 401
+        ? "Scan the current Wi-Fi sync code on your Mac."
+        : "Reconnecting. Keep Pocus open on your Mac and check Wi-Fi.");
+      render();
+    }
+
+    async function poll() {
+      if (!key || polling || changing || document.hidden) return;
+      const startedAt = performance.now();
+      const currentSequence = sequence;
+      polling = true;
+      try {
+        const next = await request("/api/timer");
+        if (currentSequence === sequence) apply(next, startedAt);
+      } catch (error) {
+        if (currentSequence === sequence) markDisconnected(error);
+      } finally {
+        polling = false;
+      }
+    }
+
+    async function change(action, values = {}) {
+      if (!connected || changing || !state?.canEdit) return;
+      changing = true;
+      sequence++;
+      render();
+      const startedAt = performance.now();
+      try {
+        const next = await request("/api/timer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ revision: state.revision, action, ...values })
+        });
+        apply(next, startedAt);
+        if (action === "settings") byId("settings").open = false;
+      } catch (error) {
+        if (error.status === 409) report("The timer changed. Try again after it refreshes.");
+        else markDisconnected(error);
+      } finally {
+        changing = false;
+        render();
+      }
+    }
+
+    function loadDurations() {
+      if (!state) return;
+      byId("focusMinutes").value = state.focusMinutes;
+      byId("breakMinutes").value = state.breakMinutes;
+    }
+
+    function timeText(seconds) {
+      return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+    }
+
+    function totalText(seconds) {
+      return Math.floor(seconds / 3600) + "h " + String(Math.floor(seconds / 60) % 60).padStart(2, "0") + "m";
+    }
+
+    function drawTime() {
+      if (!state) return;
+      const serverNow = serverBase + performance.now() - sampleTime;
+      const remaining = state.stage === "running"
+        ? Math.max(0, Math.min(state.duration, (state.deadline - serverNow) / 1000)) : state.remaining;
+      const time = timeText(Math.ceil(remaining));
+      if (byId("time").textContent !== time) byId("time").textContent = time;
+      byId("ring").style.setProperty("--sweep", (remaining / state.duration * 360) + "deg");
+    }
+
+    function render() {
+      if (!state) return;
+      const ready = state.stage === "ready";
+      const focus = state.phase === "Focus";
+      const disabled = !connected || changing || !state.canEdit;
+      document.documentElement.style.setProperty("--accent", focus ? "var(--mint)" : "#f6d697");
+      byId("stage").textContent = ready ? "Ready" : state.stage === "paused" ? "Paused" : focus ? "Focusing" : "On break";
+      byId("toggle").textContent = ready ? (focus ? "Start focus" : "Start break") : state.stage === "paused" ? "Resume" : "Pause";
+      byId("focus").setAttribute("aria-pressed", String(focus));
+      byId("break").setAttribute("aria-pressed", String(!focus));
+      byId("focus").disabled = byId("break").disabled = disabled || !ready;
+      byId("toggle").disabled = byId("save").disabled = disabled;
+      byId("reset").disabled = disabled || ready;
+      byId("total").textContent = totalText(state.totalFocusSeconds);
+      byId("count").textContent = state.sessions + (state.sessions === 1 ? " completed session" : " completed sessions");
+      drawTime();
+    }
+
+    let loadingHistory = false;
+    async function loadHistory() {
+      if (!state || loadedHistoryCount === state.sessions || byId("historyPage").hidden || loadingHistory) return;
+      const count = state.sessions;
+      loadingHistory = true;
+      try {
+        const sessions = await request("/api/history");
+        if (state.sessions !== count) return;
+        loadedHistoryCount = count;
+        byId("empty").hidden = sessions.length > 0;
+        byId("empty").textContent = "Completed focus sessions will appear here.";
+        byId("sessions").replaceChildren(...sessions.map((session) => {
+          const row = document.createElement("li");
+          const time = document.createElement("time");
+          const duration = document.createElement("span");
+          const finishedAt = new Date(session.finishedAt);
+          time.dateTime = finishedAt.toISOString();
+          time.textContent = dateFormat.format(finishedAt);
+          duration.textContent = Math.round(session.seconds / 60) + " min";
+          row.append(time, duration);
+          return row;
+        }));
+      } catch {
+        if (loadedHistoryCount === undefined) byId("empty").textContent = "Reconnect to your Mac to load focus history.";
+      } finally {
+        loadingHistory = false;
+      }
+    }
+
+    function showHistory(show) {
+      byId("timerPage").hidden = show;
+      byId("historyPage").hidden = !show;
+      byId("timerTab").setAttribute("aria-pressed", String(!show));
+      byId("historyTab").setAttribute("aria-pressed", String(show));
+      if (show) void loadHistory();
+    }
+
+    byId("timerTab").addEventListener("click", () => showHistory(false));
+    byId("historyTab").addEventListener("click", () => showHistory(true));
+    for (const action of ["focus", "break", "toggle", "reset"]) {
+      byId(action).addEventListener("click", () => void change(action));
+    }
+    byId("settingsForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      void change("settings", {
+        focusMinutes: byId("focusMinutes").valueAsNumber,
+        breakMinutes: byId("breakMinutes").valueAsNumber
+      });
+    });
+    document.addEventListener("visibilitychange", () => void poll());
+    if (key) {
+      void poll();
+      setInterval(poll, 1000);
+      setInterval(drawTime, 200);
+    } else {
+      byId("stage").textContent = "Pair with Mac";
+      report("Scan the Wi-Fi sync code from Pocus on your Mac.");
+    }
+  </script>
+</body>
+</html>

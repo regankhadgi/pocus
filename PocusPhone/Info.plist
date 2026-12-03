@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDisplayName</key>
+    <string>Pocus</string>
+    <key>NSSupportsLiveActivities</key>
+    <true/>
+    <key>NSAlarmKitUsageDescription</key>
+    <string>Pocus schedules an alarm at the end of your focus timer or break when you choose Alarm.</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Pocus connects to the timer and focus history on your paired Mac over Wi-Fi.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Pocus uses the camera to scan the pairing QR code on your Mac.</string>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsLocalNetworking</key>
+        <true/>
+        <key>NSExceptionDomains</key>
+        <dict>
+            <key>10.0.0.0/8</key>
+            <dict>
+                <key>NSExceptionAllowsInsecureHTTPLoads</key>
+                <true/>
+            </dict>
+            <key>172.16.0.0/12</key>
+            <dict>
+                <key>NSExceptionAllowsInsecureHTTPLoads</key>
+                <true/>
+            </dict>
+            <key>192.168.0.0/16</key>
+            <dict>
+                <key>NSExceptionAllowsInsecureHTTPLoads</key>
+                <true/>
+            </dict>
+        </dict>
+    </dict>
+</dict>
+</plist>
