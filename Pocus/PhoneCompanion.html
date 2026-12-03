@@ -77,6 +77,10 @@
     .total p { margin: 0; }
     #total { font: 500 2.1rem/1.4 ui-monospace, Menlo, monospace; }
     #count, #empty { color: var(--muted); }
+    .danger { color: #ffb2a8; }
+    #clearHistory { margin-top: 10px; }
+    dialog.card { width: min(90%, 360px); color: inherit; }
+    dialog::backdrop { background: rgb(0 0 0 / 65%); }
     ul { margin: 12px 0 0; padding: 0; list-style: none; }
     li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 7px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
     li span { color: var(--mint); font-variant-numeric: tabular-nums; }
@@ -125,6 +129,7 @@
       </div>
       <div class="card">
         <h2>Focus history</h2>
+        <button id="clearHistory" class="danger" type="button" disabled>Clear history</button>
         <p id="empty">Connecting to your Mac…</p>
         <ul id="sessions"></ul>
       </div>
@@ -132,6 +137,14 @@
     <p id="connection" role="status">Connecting to your Mac…</p>
     <noscript>Turn on JavaScript in Safari to use the Pocus companion.</noscript>
   </main>
+  <dialog id="clearDialog" class="card" aria-labelledby="clearTitle" aria-describedby="clearMessage">
+    <h2 id="clearTitle">Clear focus history?</h2>
+    <p id="clearMessage">This permanently deletes completed focus sessions and resets your total focus time to zero.</p>
+    <form method="dialog" class="actions">
+      <button value="cancel" autofocus>Cancel</button>
+      <button value="clear" class="danger">Clear history</button>
+    </form>
+  </dialog>
   <script>
     const byId = (id) => document.getElementById(id);
     const fragment = location.hash.slice(1);
@@ -146,7 +159,7 @@
     let changing = false;
     let polling = false;
     let sequence = 0;
-    let loadedHistoryCount;
+    let loadedHistoryRevision;
     let serverBase;
     let sampleTime;
     const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -203,7 +216,7 @@
       }
     }
 
-    async function change(action, values = {}) {
+    async function change(action, values = {}, revision = state?.revision) {
       if (!connected || changing || !state?.canEdit) return;
       changing = true;
       sequence++;
@@ -213,12 +226,14 @@
         const next = await request("/api/timer", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ revision: state.revision, action, ...values })
+          body: JSON.stringify({ revision, action, ...values })
         });
         apply(next, startedAt);
         if (action === "settings") byId("settings").open = false;
       } catch (error) {
-        if (error.status === 409) report("The timer changed. Try again after it refreshes.");
+        if (error.status === 409) report(action === "clearHistory"
+          ? "Review your latest focus history and try again."
+          : "The timer changed. Try again after it refreshes.");
         else markDisconnected(error);
       } finally {
         changing = false;
@@ -263,6 +278,7 @@
       byId("focus").disabled = byId("break").disabled = disabled || !ready;
       byId("toggle").disabled = byId("save").disabled = disabled;
       byId("reset").disabled = disabled || ready;
+      byId("clearHistory").disabled = disabled || state.sessions === 0;
       byId("total").textContent = totalText(state.totalFocusSeconds);
       byId("count").textContent = state.sessions + (state.sessions === 1 ? " completed session" : " completed sessions");
       drawTime();
@@ -270,13 +286,13 @@
 
     let loadingHistory = false;
     async function loadHistory() {
-      if (!state || loadedHistoryCount === state.sessions || byId("historyPage").hidden || loadingHistory) return;
-      const count = state.sessions;
+      if (!state || loadedHistoryRevision === state.historyRevision || byId("historyPage").hidden || loadingHistory) return;
+      const revision = state.historyRevision;
       loadingHistory = true;
       try {
         const sessions = await request("/api/history");
-        if (state.sessions !== count) return;
-        loadedHistoryCount = count;
+        if (state.historyRevision !== revision) return;
+        loadedHistoryRevision = revision;
         byId("empty").hidden = sessions.length > 0;
         byId("empty").textContent = "Completed focus sessions will appear here.";
         byId("sessions").replaceChildren(...sessions.map((session) => {
@@ -291,7 +307,7 @@
           return row;
         }));
       } catch {
-        if (loadedHistoryCount === undefined) byId("empty").textContent = "Reconnect to your Mac to load focus history.";
+        if (loadedHistoryRevision === undefined) byId("empty").textContent = "Reconnect to your Mac to load focus history.";
       } finally {
         loadingHistory = false;
       }
@@ -307,6 +323,16 @@
 
     byId("timerTab").addEventListener("click", () => showHistory(false));
     byId("historyTab").addEventListener("click", () => showHistory(true));
+    const clearDialog = byId("clearDialog");
+    let confirmedHistoryRevision;
+    byId("clearHistory").addEventListener("click", () => {
+      confirmedHistoryRevision = state.historyRevision;
+      clearDialog.returnValue = "cancel";
+      clearDialog.showModal();
+    });
+    clearDialog.addEventListener("close", () => {
+      if (clearDialog.returnValue === "clear") void change("clearHistory", {}, confirmedHistoryRevision);
+    });
     for (const action of ["focus", "break", "toggle", "reset"]) {
       byId(action).addEventListener("click", () => void change(action));
     }

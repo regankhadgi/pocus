@@ -79,6 +79,20 @@ final class TimerController: ObservableObject {
 
     @discardableResult
     func perform(_ command: TimerCommand) async -> Bool {
+        await performEdit(.timer(command))
+    }
+
+    @discardableResult
+    func clearHistory() async -> Bool {
+        await performEdit(.clearHistory)
+    }
+
+    private enum Edit {
+        case timer(TimerCommand)
+        case clearHistory
+    }
+
+    private func performEdit(_ edit: Edit) async -> Bool {
         guard canEdit else { return false }
         isSaving = true
         commandError = nil
@@ -92,11 +106,17 @@ final class TimerController: ObservableObject {
             return false
         }
 
-        var updated = expected
-        command.apply(to: &updated, at: .now)
-        guard updated != expected else { return true }
         do {
-            let saved = try await storage.save(updated, session: nil)
+            let saved: TimerData
+            switch edit {
+            case .timer(let command):
+                var updated = expected
+                command.apply(to: &updated, at: .now)
+                guard updated != expected else { return true }
+                saved = try await storage.save(updated, session: nil)
+            case .clearHistory:
+                saved = try await storage.clearHistory()
+            }
             guard accountGeneration == generation else { return false }
             data = saved
             return true
@@ -107,7 +127,12 @@ final class TimerController: ObservableObject {
                 await loadAndFinish(using: storage, generation: generation)
             }
             if accountGeneration == generation, connection == .connected {
-                commandError = "The timer was refreshed. Try again if your change didn’t apply."
+                switch edit {
+                case .timer:
+                    commandError = "The timer was refreshed. Try again if your change didn’t apply."
+                case .clearHistory:
+                    commandError = "Focus history couldn’t be cleared. Try again."
+                }
             }
             return false
         }

@@ -19,7 +19,9 @@ final class WiFiSyncServer: ObservableObject {
     private var connections: [UUID: NWConnection] = [:]
     private var origin: String?
     private var revision = UUID()
+    private var historyRevision = UUID()
     private var observation: AnyCancellable?
+    private var historyObservation: AnyCancellable?
     private var page = Data()
     private var icon: Data?
 
@@ -29,6 +31,9 @@ final class WiFiSyncServer: ObservableObject {
         UserDefaults.standard.set(key, forKey: Self.keyPreference)
         observation = controller.$data.map(\.snapshot).removeDuplicates().sink { [weak self] _ in
             self?.revision = UUID()
+        }
+        historyObservation = controller.$data.map(\.history).removeDuplicates().sink { [weak self] _ in
+            self?.historyRevision = UUID()
         }
     }
 
@@ -162,10 +167,18 @@ final class WiFiSyncServer: ObservableObject {
         case ("POST", "/api/timer"):
             guard request.headers["origin"].map({ $0 == origin }) ?? true,
                   request.headers["content-type"] == "application/json",
-                  let change = try? JSONDecoder().decode(Change.self, from: request.body),
-                  let command = change.command else { return .status(400, "Bad Request") }
-            guard change.revision == revision, await controller.perform(command) else {
-                return .status(409, "Conflict")
+                  let change = try? JSONDecoder().decode(Change.self, from: request.body) else {
+                return .status(400, "Bad Request")
+            }
+            if change.action == "clearHistory" {
+                guard change.revision == historyRevision, await controller.clearHistory() else {
+                    return .status(409, "Conflict")
+                }
+            } else {
+                guard let command = change.command else { return .status(400, "Bad Request") }
+                guard change.revision == revision, await controller.perform(command) else {
+                    return .status(409, "Conflict")
+                }
             }
             return timerResponse()
         default:
@@ -182,7 +195,7 @@ final class WiFiSyncServer: ObservableObject {
         case .running: "running"
         case .paused: "paused"
         }
-        return .json(State(revision: revision, phase: timer.phase.title, stage: stage,
+        return .json(State(revision: revision, historyRevision: historyRevision, phase: timer.phase.title, stage: stage,
                            remaining: timer.remaining(at: now, using: snapshot.settings),
                            duration: timer.total(using: snapshot.settings),
                            deadline: timer.deadline?.millisecondsSince1970,
@@ -229,6 +242,7 @@ final class WiFiSyncServer: ObservableObject {
 
     private struct State: Encodable {
         let revision: UUID
+        let historyRevision: UUID
         let phase: String
         let stage: String
         let remaining: TimeInterval

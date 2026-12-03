@@ -5,6 +5,7 @@ import Foundation
 protocol TimerStorage {
     func load() async throws -> TimerData
     func save(_ snapshot: TimerSnapshot, session: FocusSession?) async throws -> TimerData
+    func clearHistory() async throws -> TimerData
 }
 
 @MainActor
@@ -23,6 +24,17 @@ final class LocalTimerStorage: TimerStorage {
     func save(_ snapshot: TimerSnapshot, session: FocusSession?) async throws -> TimerData {
         var next = try read()
         next.apply(snapshot, session: session)
+        return try write(next)
+    }
+
+    func clearHistory() async throws -> TimerData {
+        var next = try read()
+        guard !next.history.isEmpty else { return next }
+        next.history.removeAll()
+        return try write(next)
+    }
+
+    private func write(_ next: TimerData) throws -> TimerData {
         try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(),
                                                 withIntermediateDirectories: true)
         try JSONEncoder().encode(next).write(to: fileURL, options: .atomic)
@@ -103,6 +115,39 @@ final class CloudTimerStorage: TimerStorage {
             sessionRecords[record.recordID] = session
         }
         return try currentData()
+    }
+
+    func clearHistory() async throws -> TimerData {
+        _ = try await load()
+        let ids = Array(sessionRecords.keys)
+        for start in stride(from: 0, to: ids.count, by: 100) {
+            try await deleteSessions(ids[start..<min(start + 100, ids.count)])
+        }
+        return try currentData()
+    }
+
+    private func deleteSessions(_ ids: ArraySlice<CKRecord.ID>) async throws {
+        do {
+            let result = try await database.modifyRecords(saving: [], deleting: Array(ids), atomically: false)
+            var failure: Error?
+            for id in ids {
+                switch result.deleteResults[id] {
+                case .success:
+                    sessionRecords.removeValue(forKey: id)
+                case .failure(let error as CKError) where error.code == .unknownItem:
+                    sessionRecords.removeValue(forKey: id)
+                case .failure(let error):
+                    failure = failure ?? error
+                case nil:
+                    failure = failure ?? StorageError.incompleteSave
+                }
+            }
+            if let failure { throw failure }
+        } catch let error as CKError where error.code == .limitExceeded && ids.count > 1 {
+            let midpoint = ids.index(ids.startIndex, offsetBy: ids.count / 2)
+            try await deleteSessions(ids[..<midpoint])
+            try await deleteSessions(ids[midpoint...])
+        }
     }
 
     private func clearCache() {

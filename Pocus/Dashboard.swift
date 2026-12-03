@@ -158,7 +158,9 @@ struct Dashboard: View {
     }
 
     private var history: some View {
-        HistoryColumn(sessions: controller.data.history)
+        HistoryColumn(sessions: controller.data.history, canClear: controller.canEdit) {
+            Task { await controller.clearHistory() }
+        }
     }
 
     private var footer: some View {
@@ -377,7 +379,10 @@ private struct Dial: View {
 }
 
 private struct HistoryColumn: View {
+    @State private var confirmingClear = false
     let sessions: [FocusSession]
+    let canClear: Bool
+    let clearHistory: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 17) {
@@ -386,6 +391,8 @@ private struct HistoryColumn: View {
                 Text("Focus history")
                     .font(.system(.title2, design: .serif, weight: .semibold))
                     .accessibilityAddTraits(.isHeader)
+                Button("Clear history", role: .destructive) { confirmingClear = true }
+                    .disabled(!canClear || sessions.isEmpty)
                 if sessions.isEmpty {
                     emptyHistory
                 } else {
@@ -400,6 +407,12 @@ private struct HistoryColumn: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
             .card()
+        }
+        .alert("Clear focus history?", isPresented: $confirmingClear) {
+            Button("Cancel", role: .cancel) {}
+            Button("Clear history", role: .destructive, action: clearHistory)
+        } message: {
+            Text("This permanently deletes completed focus sessions and resets your total focus time to zero.")
         }
     }
 
