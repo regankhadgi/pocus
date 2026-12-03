@@ -19,4 +19,10 @@ Pocus is a native SwiftUI Pomodoro timer. The shared `Pocus` Xcode scheme target
 - For Mac window changes, click the menu bar timer with the dashboard behind another app, minimized, hidden, or closed. Check that Pocus becomes active and shows one dashboard.
 - Report which checks ran and whether signed two-device sync was verified. The local Mac build exercises device-local storage.
 
+## GitHub releases
+
+- Keep Xcode's `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` aligned with `CFBundleShortVersionString` and `CFBundleVersion` in the standalone Mac build.
+- Package the Mac app from the tagged commit as a universal ZIP for arm64 and x86_64. Verify the extracted app's version, minimum macOS version, architectures, code signature, and the uploaded ZIP's SHA-256 checksum.
+- Include the supported macOS versions, the signing and notarization status, and the Finder install and local build fallback in the release notes.
+
 Prefer lean-ctx tools for file reads, code search, and shell commands when available in the agent session.
