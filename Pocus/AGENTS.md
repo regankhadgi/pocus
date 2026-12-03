@@ -6,7 +6,7 @@
 - `TimerStorage.swift` owns device-local persistence and the private CloudKit database. `TimerController.swift` coordinates loading, writes, and changes to the iCloud account. Route timer commands from the UI through the controller.
 - `Dashboard.swift` contains the countdown, settings, and history. Keep controls and countdown values accessible, and check both wide and compact layouts when editing the dashboard.
 - `PocusApp.swift` selects storage from the app configuration. Keep Apple-platform-specific APIs behind the appropriate platform checks.
-- `PocusMacDelegate.swift` owns the Mac timer's app-level polling, menu bar, and local notifications. Keep these active with the dashboard minimized or closed. Derive the menu bar countdown and notification time from the shared timer deadline.
+- `PocusMacDelegate.swift` owns the Mac timer's app-level polling, menu bar, and local notifications. Keep these active with the dashboard minimized or closed. Use the existing dashboard when the menu bar timer is clicked and bring the running app to the foreground. Derive the menu bar countdown and notification time from the shared timer deadline.
 - `WiFiSyncServer.swift` and `WiFiSyncSheet.swift` enable opt-in iPhone pairing for the local Mac build. `PhoneCompanion.html` uses the Mac's timer and history. Authenticate API requests with the pairing key, keep web commands routed through the shared controller, and reject commands based on an older timer revision.
 
 ## Timer and sync invariants

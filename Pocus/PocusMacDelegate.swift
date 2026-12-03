@@ -57,13 +57,18 @@ final class PocusMacDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
     }
 
     @objc private func showDashboard() {
-        NSApp.activate()
         if let window = NSApp.windows.first(where: { $0.identifier?.rawValue == Self.windowID }),
            window.isVisible || window.isMiniaturized {
             if window.isMiniaturized { window.deminiaturize(nil) }
             window.makeKeyAndOrderFront(nil)
         } else {
             openDashboard?()
+        }
+
+        if !NSApp.isActive {
+            // Reopen the running app through Launch Services to bring it forward from the menu bar.
+            NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL,
+                                               configuration: NSWorkspace.OpenConfiguration())
         }
     }
 

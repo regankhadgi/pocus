@@ -16,6 +16,7 @@ Pocus is a native SwiftUI Pomodoro timer. The shared `Pocus` Xcode scheme target
 - If macOS blocks the downloaded Mac app and **Open Anyway** is missing, use the local build. In Finder, press **⌘⇧G** and open the project’s `.build` folder. Select **Pocus.app**, press **⌘C**, open **Applications** with **⌘⇧A**, and press **⌘V**. Choose **Replace** if prompted, then launch Pocus from **Applications**. Keep these steps in [the README](README.md#if-macos-blocks-the-downloaded-app).
 - With Xcode and the iOS SDK available, build the `Pocus` scheme for an iPhone simulator to check the iOS target. Use the same iCloud container, CloudKit environment, and iCloud account for signed sync testing on a Mac and iPhone.
 - For timer changes, check start, pause, resume, reset, and focus-to-break completion. For sync changes, follow the two-device check in the README and verify that each completed focus session appears exactly once on both devices.
+- For Mac window changes, click the menu bar timer with the dashboard behind another app, minimized, hidden, or closed. Check that Pocus becomes active and shows one dashboard.
 - Report which checks ran and whether signed two-device sync was verified. The local Mac build exercises device-local storage.
 
 Prefer lean-ctx tools for file reads, code search, and shell commands when available in the agent session.
