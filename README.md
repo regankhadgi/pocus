@@ -8,14 +8,26 @@ On Mac, the Pocus icon in the menu bar shows the live countdown while the timer 
 
 ## Run on this Mac
 
-The local build uses only Apple's command-line tools. From this folder, run:
+If you downloaded a Mac release ZIP, unzip it in Finder, drag **Pocus.app** into **Applications**, and double-click it there.
+
+### If macOS blocks the downloaded app
+
+Try opening Pocus from **Applications**, click **Done** on the warning, and go straight to **System Settings → Privacy & Security**. Scroll down to **Security** and look for **Open Anyway** next to the message about Pocus. [Apple’s instructions](https://support.apple.com/en-us/102445#if-you-want-to-open-an-app-that-hasnt-been-notarized-or-is-from-an-unidentified-developer)
+
+If **Open Anyway** is missing, build a copy from this project on your Mac. With Apple’s command-line tools installed, run this once from the project folder in Terminal:
 
 ~~~sh
 ./scripts/build-local-mac.sh
-open .build/Pocus.app
 ~~~
 
-This build saves its timer, settings, and history on your Mac. It shows a Pocus popup near the menu bar at the end of each phase.
+The script creates `.build/Pocus.app` inside the project folder. Install it from Finder:
+
+1. Press **⌘⇧G** and enter the full path to the project folder with `/.build` appended.
+2. Select **Pocus.app** and press **⌘C**.
+3. Press **⌘⇧A** to open **Applications**, then press **⌘V**. Choose **Replace** if Finder asks.
+4. Double-click **Pocus** in **Applications**. You can also launch it from Spotlight.
+
+To run the local build directly from the project folder, use `open .build/Pocus.app`. The local build saves its timer, settings, and history on your Mac. It shows a Pocus popup near the menu bar at the end of each phase.
 
 ## Free iPhone sync over Wi-Fi
 
