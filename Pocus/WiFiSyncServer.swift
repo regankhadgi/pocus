@@ -164,6 +164,11 @@ final class WiFiSyncServer: ObservableObject {
             return timerResponse()
         case ("GET", "/api/history"):
             return .json(controller.data.history.map(Session.init))
+        case ("GET", let path) where path.hasPrefix("/api/focus-sounds/"):
+            let name = String(path.dropFirst("/api/focus-sounds/".count))
+            guard let sound = FocusSound(rawValue: name), let url = sound.resource,
+                  let data = try? Data(contentsOf: url) else { return .status(404, "Not Found") }
+            return .ok(data, type: "audio/mp4")
         case ("POST", "/api/timer"):
             guard request.headers["origin"].map({ $0 == origin }) ?? true,
                   request.headers["content-type"] == "application/json",

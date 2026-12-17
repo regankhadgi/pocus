@@ -59,8 +59,11 @@ struct Dashboard: View {
         .foregroundStyle(paper)
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showingSettings) {
-            DurationSettings(settings: controller.data.snapshot.settings) { settings in
-                controller.send(.settings(settings))
+            DurationSettings(settings: controller.data.snapshot.settings, focusSound: controller.focusSound) { settings, sound in
+                controller.setFocusSound(sound)
+                if settings != controller.data.snapshot.settings {
+                    controller.send(.settings(settings))
+                }
             }
         }
         #if os(iOS)
@@ -380,33 +383,27 @@ private struct Dial: View {
 
 private struct HistoryColumn: View {
     @State private var confirmingClear = false
+    @State private var period = FocusHistoryPeriod.week
+    @State private var selectedDate: Date?
     let sessions: [FocusSession]
     let canClear: Bool
     let clearHistory: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 17) {
-            total
-            VStack(alignment: .leading, spacing: 15) {
-                Text("Focus history")
-                    .font(.system(.title2, design: .serif, weight: .semibold))
-                    .accessibilityAddTraits(.isHeader)
-                Button("Clear history", role: .destructive) { confirmingClear = true }
-                    .disabled(!canClear || sessions.isEmpty)
-                if sessions.isEmpty {
-                    emptyHistory
-                } else {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(sessions) { session in
-                            Rectangle().fill(line).frame(height: 1)
-                            historyRow(session)
-                        }
-                    }
-                }
+        TimelineView(.everyMinute) { context in
+            let calendar = FocusHistoryPeriod.calendar
+            let current = period.interval(containing: context.date, calendar: calendar)
+            let interval = period.interval(containing: selectedDate ?? context.date, calendar: calendar)
+            let summary = FocusHistorySummary(sessions: sessions, interval: interval, calendar: calendar)
+
+            VStack(alignment: .leading, spacing: 17) {
+                overview(summary, current: current, calendar: calendar)
+                sessionLog(summary)
             }
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .card()
+        }
+        .onChange(of: period) { selectedDate = nil }
+        .onChange(of: sessions.isEmpty) { _, empty in
+            if empty { selectedDate = nil }
         }
         .alert("Clear focus history?", isPresented: $confirmingClear) {
             Button("Cancel", role: .cancel) {}
@@ -416,73 +413,173 @@ private struct HistoryColumn: View {
         }
     }
 
-    private var total: some View {
-        let seconds = Int(sessions.reduce(0) { $0 + $1.seconds })
-        let hours = seconds / 3600
-        let minutes = seconds / 60 % 60
-
-        return VStack(alignment: .leading, spacing: 13) {
-            Label("Total focus time", systemImage: "chart.bar.xaxis")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(mint)
-            Text("\(hours)h \(String(format: "%02d", minutes))m")
-                .font(.system(.largeTitle, design: .monospaced, weight: .medium))
-                .accessibilityLabel(Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .wide)))
-            Text(sessions.count == 1 ? "1 completed session" : "\(sessions.count) completed sessions")
+    private func overview(_ summary: FocusHistorySummary, current: DateInterval, calendar: Calendar) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Focus history")
+                .font(.system(.title2, design: .serif, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
+            Picker("Focus history period", selection: $period) {
+                ForEach(FocusHistoryPeriod.allCases, id: \.self) { period in
+                    Text(period.rawValue).tag(period)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            HStack(spacing: 8) {
+                periodButton("Previous period", symbol: "chevron.left") {
+                    selectedDate = calendar.date(byAdding: period.component, value: -1, to: summary.interval.start)
+                }
+                .disabled(!sessions.contains { $0.finishedAt < summary.interval.start })
+                Text(periodLabel(summary.interval, calendar: calendar))
+                    .font(.subheadline.weight(.medium))
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                periodButton("Next period", symbol: "chevron.right") {
+                    let next = calendar.date(byAdding: period.component, value: 1, to: summary.interval.start)
+                    selectedDate = next.flatMap { $0 < current.start ? $0 : nil }
+                }
+                .disabled(summary.interval.start >= current.start)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Focus time")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(mint)
+                Text(focusDuration(summary.seconds))
+                    .font(.system(.largeTitle, design: .monospaced, weight: .medium))
+                Text(summary.count == 1 ? "1 completed session" : "\(summary.count) completed sessions")
+                    .font(.footnote)
+                    .foregroundStyle(muted)
+            }
+            .accessibilityElement(children: .combine)
+            if summary.days.count > 1 && summary.count > 0 {
+                dailyChart(summary.days)
+            }
+            Divider().overlay(line)
+            Text("All-time focus · \(focusDuration(sessions.reduce(0) { $0 + $1.seconds }))")
                 .font(.footnote)
                 .foregroundStyle(muted)
         }
-        .padding(20)
+        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(red: 0.103, green: 0.156, blue: 0.125), in: RoundedRectangle(cornerRadius: 21))
-        .overlay { RoundedRectangle(cornerRadius: 21).strokeBorder(mint.opacity(0.22)) }
+        .overlay { RoundedRectangle(cornerRadius: 21).strokeBorder(mint.opacity(0.22)).allowsHitTesting(false) }
     }
 
-    private var emptyHistory: some View {
-        VStack(spacing: 9) {
-            Image(systemName: "clock.arrow.circlepath")
-                .font(.system(size: 23, weight: .light))
-                .accessibilityHidden(true)
-            Text("Completed focus sessions will appear here.")
-                .font(.subheadline)
-                .multilineTextAlignment(.center)
+    private func periodButton(_ label: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.footnote.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .background(panel, in: RoundedRectangle(cornerRadius: 10))
+                .contentShape(Rectangle())
         }
-        .foregroundStyle(muted)
-        .frame(maxWidth: .infinity, minHeight: 110)
-        .padding(.horizontal, 8)
-        .background(ink.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
+        .buttonStyle(TimerButtonStyle())
+        .accessibilityLabel(label)
+        .help(label)
     }
 
-    private func historyRow(_ session: FocusSession) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) {
-                sessionDate(session)
-                Spacer(minLength: 0)
-                sessionLength(session)
+    private func periodLabel(_ interval: DateInterval, calendar: Calendar) -> String {
+        switch period {
+        case .day:
+            interval.start.formatted(.dateTime.month(.wide).day().year())
+        case .week:
+            if let last = calendar.date(byAdding: .day, value: -1, to: interval.end) {
+                "\(interval.start.formatted(.dateTime.month(.abbreviated).day())) – \(last.formatted(.dateTime.month(.abbreviated).day().year()))"
+            } else {
+                interval.start.formatted(date: .abbreviated, time: .omitted)
             }
-            VStack(alignment: .leading, spacing: 5) {
-                sessionDate(session)
-                sessionLength(session)
-            }
+        case .month:
+            interval.start.formatted(.dateTime.month(.wide).year())
         }
-        .padding(.vertical, 11)
-        .accessibilityElement(children: .combine)
     }
 
-    private func sessionDate(_ session: FocusSession) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(session.finishedAt.formatted(.dateTime.month(.abbreviated).day().year()))
-                .font(.subheadline.weight(.medium))
-            Text(session.finishedAt.formatted(.dateTime.hour().minute()))
+    private func dailyChart(_ days: [FocusHistorySummary.Day]) -> some View {
+        let highest = max(1, days.map(\.seconds).max() ?? 0)
+        return VStack(alignment: .leading, spacing: 5) {
+            Text("Daily focus")
                 .font(.caption)
                 .foregroundStyle(muted)
+            HStack(alignment: .bottom, spacing: days.count > 7 ? 2 : 5) {
+                ForEach(days) { day in
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(day.seconds > 0 ? mint : line)
+                        .frame(height: max(2, 46 * day.seconds / highest))
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(height: 46, alignment: .bottom)
+            HStack {
+                Text(days.first?.date.formatted(.dateTime.month(.abbreviated).day()) ?? "")
+                Spacer()
+                Text(days.last?.date.formatted(.dateTime.month(.abbreviated).day()) ?? "")
+            }
+            .font(.caption)
+            .foregroundStyle(muted)
         }
+        .accessibilityHidden(true)
     }
 
-    private func sessionLength(_ session: FocusSession) -> some View {
-        Text(Duration.seconds(session.seconds).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))
-            .font(.footnote.weight(.semibold).monospacedDigit())
-            .foregroundStyle(mint)
+    private func sessionLog(_ summary: FocusHistorySummary) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Sessions")
+                .font(.system(.headline, design: .serif, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
+            Button("Clear history", role: .destructive) { confirmingClear = true }
+                .disabled(!canClear || sessions.isEmpty)
+            if summary.count == 0 {
+                Text(sessions.isEmpty ? "Completed focus sessions will appear here." : "No completed sessions in this period.")
+                    .font(.subheadline)
+                    .foregroundStyle(muted)
+                    .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
+            } else {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(summary.days.reversed().filter { !$0.sessions.isEmpty }) { day in
+                        if period != .day {
+                            ViewThatFits(in: .horizontal) {
+                                HStack {
+                                    dayLabel(day)
+                                    Spacer(minLength: 8)
+                                    Text(focusDuration(day.seconds))
+                                }
+                                VStack(alignment: .leading, spacing: 4) {
+                                    dayLabel(day)
+                                    Text(focusDuration(day.seconds))
+                                }
+                            }
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(mint)
+                            .padding(.top, 12)
+                            .padding(.bottom, 8)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isHeader)
+                        }
+                        ForEach(day.sessions) { session in
+                            Rectangle().fill(line).frame(height: 1)
+                            HStack {
+                                Text(session.finishedAt.formatted(.dateTime.hour().minute()))
+                                Spacer()
+                                Text(focusDuration(session.seconds))
+                                    .monospacedDigit()
+                            }
+                            .font(.footnote)
+                            .padding(.vertical, 10)
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private func dayLabel(_ day: FocusHistorySummary.Day) -> some View {
+        Text(day.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+    }
+
+    private func focusDuration(_ seconds: TimeInterval) -> String {
+        Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
     }
 }
 
@@ -490,11 +587,13 @@ private struct DurationSettings: View {
     @Environment(\.dismiss) private var dismiss
     @State private var focusMinutes: String
     @State private var breakMinutes: String
-    let save: (TimerSettings) -> Void
+    @State private var focusSound: FocusSound
+    let save: (TimerSettings, FocusSound) -> Void
 
-    init(settings: TimerSettings, save: @escaping (TimerSettings) -> Void) {
+    init(settings: TimerSettings, focusSound: FocusSound, save: @escaping (TimerSettings, FocusSound) -> Void) {
         _focusMinutes = State(initialValue: String(settings.focusMinutes))
         _breakMinutes = State(initialValue: String(settings.breakMinutes))
+        _focusSound = State(initialValue: focusSound)
         self.save = save
     }
 
@@ -512,6 +611,12 @@ private struct DurationSettings: View {
             VStack(spacing: 14) {
                 durationField("Focus minutes", value: $focusMinutes, range: TimerSettings.focusRange)
                 durationField("Break minutes", value: $breakMinutes, range: TimerSettings.breakRange)
+                Picker("Focus sound", selection: $focusSound) {
+                    ForEach(FocusSound.allCases, id: \.self) { sound in
+                        Text(sound.title).tag(sound)
+                    }
+                }
+                .pickerStyle(.menu)
             }
             HStack {
                 Button("Cancel", role: .cancel) { dismiss() }
@@ -519,7 +624,7 @@ private struct DurationSettings: View {
                 Spacer()
                 Button {
                     guard let settings = validSettings else { return }
-                    save(settings)
+                    save(settings, focusSound)
                     dismiss()
                 } label: {
                     Text("Save")

@@ -19,6 +19,9 @@ private struct PhoneView: View {
     @AppStorage("PocusPhonePairing") private var savedLink = ""
     @AppStorage("PocusCompletionAlertMode") private var completionAlertMode = CompletionAlertMode.off
     @AppStorage("PocusCompletionAlarmSound") private var completionAlarmSound = CompletionAlarmSound.system
+    @AppStorage(FocusSound.preferenceKey) private var focusSound = FocusSound.off
+    @StateObject private var focusAudio = FocusSoundPlayer()
+    @State private var focusDeadline: Date?
     @StateObject private var activities = PhoneActivityController()
     @StateObject private var completionAlerts = PhoneCompletionAlerts()
     @State private var editingPairing = false
@@ -47,10 +50,10 @@ private struct PhoneView: View {
                     HStack {
                         liveActivityStatus
                         Spacer()
-                        Button("Alerts") { editingAlerts = true }
+                        Button("Sounds") { editingAlerts = true }
                             .font(.subheadline.weight(.semibold))
                             .frame(minHeight: 44)
-                            .accessibilityLabel("Timer alerts")
+                            .accessibilityLabel("Focus sounds and timer alerts")
                         Button("Pairing") { editingPairing = true }
                             .font(.subheadline.weight(.semibold))
                             .frame(minHeight: 44)
@@ -69,6 +72,7 @@ private struct PhoneView: View {
         }
         .sheet(isPresented: $editingAlerts) {
             CompletionAlertSettings(mode: $completionAlertMode, sound: $completionAlarmSound,
+                                    focusSound: $focusSound,
                                     alarmProblem: completionAlerts.alarmProblem,
                                     timedAlertProblem: completionAlerts.timedAlertProblem)
         }
@@ -78,14 +82,21 @@ private struct PhoneView: View {
         .onChange(of: completionAlarmSound) { _, sound in
             completionAlerts.configure(mode: completionAlertMode, sound: sound)
         }
-        .task(id: PollingContext(pairing: pairing, active: scenePhase == .active)) {
-            let context = PollingContext(pairing: pairing, active: scenePhase == .active)
+        .onChange(of: focusSound) { _, sound in
+            focusAudio.update(sound: sound, until: focusDeadline)
+        }
+        .task(id: pollingContext) {
+            let context = pollingContext
             completionAlerts.prepare(for: context.pairing)
             await activities.prepare(for: context.pairing)
             if let pairing = context.pairing, context.active {
                 await monitor(pairing)
             }
         }
+    }
+
+    private var pollingContext: PollingContext {
+        PollingContext(pairing: pairing, active: scenePhase == .active || focusAudio.isPlaying)
     }
 
     private struct PollingContext: Equatable {
@@ -130,6 +141,7 @@ private struct PhoneView: View {
 
     private func connect(_ pairing: WiFiPairing) {
         if self.pairing != pairing {
+            updateFocusSound(until: nil)
             connectedPairing = nil
             reloadOnReconnect = false
             problem = nil
@@ -141,11 +153,17 @@ private struct PhoneView: View {
 
     private func disconnect() {
         savedLink = ""
+        updateFocusSound(until: nil)
         completionAlerts.clear()
         connectedPairing = nil
         reloadOnReconnect = false
         problem = nil
         editingPairing = false
+    }
+
+    private func updateFocusSound(until deadline: Date?) {
+        focusDeadline = deadline
+        focusAudio.update(sound: focusSound, until: deadline)
     }
 
     private func monitor(_ pairing: WiFiPairing) async {
@@ -161,12 +179,15 @@ private struct PhoneView: View {
                 }
                 connectedPairing = pairing
                 if problem != nil { problem = nil }
+                let countdown = sample.countdown
+                updateFocusSound(until: countdown?.phase == .focus ? countdown?.deadline : nil)
                 completionAlerts.observe(sample)
                 await activities.update(from: sample, for: pairing)
             } catch WiFiTimerClient.Failure.invalidPairing {
                 guard !Task.isCancelled else { return }
                 problem = "Scan the current pairing code on your Mac."
                 connectedPairing = nil
+                updateFocusSound(until: nil)
                 completionAlerts.clear()
                 await activities.stop()
             } catch {

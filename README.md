@@ -55,6 +55,31 @@ If you can't see the countdown in the Dynamic Island, open Pocus while the timer
 
 [Apple’s free signing rules](https://developer.apple.com/help/account/basics/about-your-developer-account/) · [Apple’s Live Activities guide](https://developer.apple.com/documentation/ActivityKit/displaying-live-data-with-live-activities)
 
+## Standalone iPhone app
+
+**Pocus Local** runs the focus and break timer on your iPhone. Its timer, settings, and history are stored on the phone and are separate from the Wi-Fi companion and Mac history.
+
+1. Open **Pocus.xcodeproj**, select the **Pocus Standalone** scheme, and choose your connected iPhone as the run destination.
+2. In **Signing & Capabilities** for **Pocus Standalone**, select your Personal Team and enable automatic signing. If the bundle identifier is taken, edit `POCUS_STANDALONE_BUNDLE_ID` in `PocusPhone/Signing.xcconfig`.
+3. Press **⌘R** to install and open **Pocus Local**. Follow any developer trust prompt on the phone.
+4. Close the Mac app or disconnect from Wi-Fi. Start a focus session in **Pocus Local**, then check **History** when it finishes.
+
+## Focus history dashboard
+
+Open **History** on iPhone or in the Wi-Fi companion. On a wide Mac window, the dashboard sits beside the timer. Choose **Day**, **Week**, or **Month**, then use the arrows to browse earlier periods. Week and Month also show daily totals. The all-time total stays visible beneath the period summary.
+
+Pocus counts each completed focus session on the date it finished in your device’s local time. Weeks run from Monday to Sunday.
+
+## Focus sounds
+
+Focus sound is **Off** by default. Choose **Clock ticking**, **Campfire**, **Rain**, or **Brown noise** on any device where you want to hear it. Each device remembers its own selection.
+
+- **Mac and the iCloud iPhone build** — Open **Timer settings**, choose a **Focus sound**, and click **Save**.
+- **Pocus Wi-Fi for iPhone** — Tap **Sounds** and choose a **Focus sound**.
+- **Safari companion** — Expand **Timer settings** and choose a **Focus sound**. Tap **Enable focus sound** if Safari asks.
+
+The sound plays while focus is running and stops on pause, reset, or completion. Breaks stay quiet. On Mac, sound continues with the window minimized. The native iPhone app can keep playing an active focus sound while the screen is locked. Keep the Safari companion visible to hear sound there.
+
 ## Optional native iPhone build with iCloud sync
 
 1. Open **Pocus.xcodeproj** in Xcode 16 or later. Under the Pocus target's **Signing & Capabilities**, select a team with CloudKit access and set a unique bundle identifier.

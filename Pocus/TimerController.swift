@@ -9,12 +9,17 @@ final class TimerController: ObservableObject {
         case unavailable(String)
     }
 
-    @Published private(set) var data = TimerData()
+    @Published private(set) var data = TimerData() {
+        didSet { updateFocusSound() }
+    }
+    @Published private(set) var focusSound = UserDefaults.standard.string(forKey: FocusSound.preferenceKey)
+        .flatMap(FocusSound.init(rawValue:)) ?? .off
     @Published private(set) var connection = Connection.connecting
     @Published private(set) var isSaving = false
     @Published private(set) var commandError: String?
 
     let containerIdentifier: String?
+    private let focusAudio = FocusSoundPlayer()
     private var storage: any TimerStorage
     private var refreshTask: Task<Void, Never>?
     private var accountGeneration = 0
@@ -71,6 +76,18 @@ final class TimerController: ObservableObject {
         commandError = nil
         nextRequest = .distantPast
         Task { await refresh() }
+    }
+
+    func setFocusSound(_ sound: FocusSound) {
+        guard focusSound != sound else { return }
+        focusSound = sound
+        UserDefaults.standard.set(sound.rawValue, forKey: FocusSound.preferenceKey)
+        updateFocusSound()
+    }
+
+    private func updateFocusSound() {
+        let timer = data.snapshot.timer
+        focusAudio.update(sound: focusSound, until: timer.phase == .focus ? timer.deadline : nil)
     }
 
     func send(_ command: TimerCommand) {

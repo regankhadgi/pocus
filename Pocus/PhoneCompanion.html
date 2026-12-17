@@ -40,7 +40,7 @@
       font: 600 0.95rem/1.18 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     }
     button:disabled { opacity: 0.5; }
-    button:focus-visible, summary:focus-visible, input:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+    button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
     .switch button { flex: 1; border: 0; background: transparent; color: var(--muted); }
     .switch button[aria-pressed="true"] { background: var(--line); color: #f1f3e7; }
     nav { margin-bottom: 13px; }
@@ -73,8 +73,31 @@
       width: 75px; min-height: 44px; font: inherit; color: inherit; text-align: right;
       border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--ink);
     }
+    #focusSoundOptions { margin: 14px 0 0; }
+    #focusSoundOptions label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    #focusSound {
+      min-height: 44px; max-width: 62%; font: inherit; color: inherit;
+      border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--ink);
+    }
+    #enableFocusSound { margin-top: 8px; }
+    #focusSoundError:not(:empty) { margin: 8px 0 0; color: var(--muted); }
     .total { margin-bottom: 13px; background: #1a2b20; border-color: #41584a; }
     .total p { margin: 0; }
+    .total h2 { margin: 0 0 12px; }
+    .history-date-controls {
+      display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 8px;
+      align-items: center; margin: 8px 0 12px; text-align: center; font-size: 0.9rem;
+    }
+    .history-date-controls button { padding: 0; font-size: 1.35rem; }
+    .history-summary > p:first-child { color: var(--mint); font-weight: 600; }
+    #historyChart { margin-top: 13px; font-size: 0.8rem; color: var(--muted); }
+    #historyBars { height: 46px; display: flex; align-items: end; gap: 2px; margin-top: 5px; }
+    #historyBars span { flex: 1; background: var(--line); border-radius: 2px 2px 0 0; }
+    #historyBars .filled { background: var(--mint); }
+    .history-chart-dates { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
+    #allTime:not(:empty) { margin-top: 13px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); }
+    #sessions h3 { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px 8px; margin: 16px 0 0; font-size: 0.9rem; color: var(--mint); }
+    #sessions ul { margin-top: 6px; }
     #total { font: 500 2.1rem/1.4 ui-monospace, Menlo, monospace; }
     #count, #empty { color: var(--muted); }
     .danger { color: #ffb2a8; }
@@ -119,19 +142,51 @@
           <label>Break minutes <input id="breakMinutes" type="number" inputmode="numeric" min="1" max="60" required></label>
           <button id="save" type="submit" disabled>Save durations</button>
         </form>
+        <div id="focusSoundOptions" hidden>
+          <label>Focus sound
+            <select id="focusSound">
+              <option value="off">Off</option>
+              <option value="clock">Clock ticking</option>
+              <option value="campfire">Campfire</option>
+              <option value="rain">Rain</option>
+              <option value="brown-noise">Brown noise</option>
+            </select>
+          </label>
+          <button id="enableFocusSound" type="button" hidden>Enable focus sound</button>
+          <div id="focusSoundError" role="status"></div>
+        </div>
       </details>
     </section>
     <section id="historyPage" aria-label="Focus history" hidden>
       <div class="total card">
-        <p>Total focus time</p>
-        <p id="total">—</p>
-        <p id="count"></p>
+        <h2>Focus history</h2>
+        <div class="switch" id="historyPeriods" role="group" aria-label="Focus history period">
+          <button type="button" value="day" aria-pressed="false">Day</button>
+          <button type="button" value="week" aria-pressed="true">Week</button>
+          <button type="button" value="month" aria-pressed="false">Month</button>
+        </div>
+        <div class="history-date-controls">
+          <button id="previousHistory" type="button" aria-label="Previous period" disabled>‹</button>
+          <p id="historyRange"></p>
+          <button id="nextHistory" type="button" aria-label="Next period" disabled>›</button>
+        </div>
+        <div class="history-summary" aria-live="polite" aria-atomic="true">
+          <p>Focus time</p>
+          <p id="total">—</p>
+          <p id="count"></p>
+        </div>
+        <div id="historyChart" aria-hidden="true" hidden>
+          <p>Daily focus</p>
+          <div id="historyBars"></div>
+          <div class="history-chart-dates"><span id="historyChartStart"></span><span id="historyChartEnd"></span></div>
+        </div>
+        <p id="allTime"></p>
       </div>
       <div class="card">
-        <h2>Focus history</h2>
+        <h2>Sessions</h2>
         <button id="clearHistory" class="danger" type="button" disabled>Clear history</button>
         <p id="empty">Connecting to your Mac…</p>
-        <ul id="sessions"></ul>
+        <div id="sessions"></div>
       </div>
     </section>
     <p id="connection" role="status">Connecting to your Mac…</p>
@@ -164,17 +219,124 @@
     let sampleTime;
     const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-    async function request(path, options = {}) {
+    async function request(path, options = {}, decode = (response) => response.json()) {
       const timeout = new AbortController();
       const timer = setTimeout(() => timeout.abort(), 4000);
       const headers = { "X-Pocus-Key": key, ...options.headers };
       try {
         const response = await fetch(path, { ...options, headers, signal: timeout.signal, cache: "no-store" });
         if (!response.ok) throw Object.assign(new Error("Request failed"), { status: response.status });
-        return await response.json();
+        return await decode(response);
       } finally {
         clearTimeout(timer);
       }
+    }
+
+    const focusSound = byId("focusSound");
+    const enableSound = byId("enableFocusSound");
+    const soundError = byId("focusSoundError");
+    let audioContext;
+    let focusPlayback;
+
+    function stopFocusPlayback() {
+      const playing = focusPlayback;
+      focusPlayback = null;
+      playing?.source?.stop();
+    }
+
+    function showSoundControl() {
+      enableSound.hidden = focusSound.value === "off"
+        || (audioContext?.state === "running" && !soundError.textContent);
+    }
+
+    function focusSecondsLeft() {
+      return connected && !document.hidden && state?.phase === "Focus" && state.stage === "running"
+        ? Math.max(0, (state.deadline - (serverBase + performance.now() - sampleTime)) / 1000)
+        : 0;
+    }
+
+    async function playFocusSound(sound) {
+      const playback = { sound };
+      focusPlayback = playback;
+      try {
+        const bytes = await request("/api/focus-sounds/" + sound, {}, (response) => response.arrayBuffer());
+        const buffer = await audioContext.decodeAudioData(bytes);
+        if (focusPlayback !== playback) return;
+        const remaining = focusSecondsLeft();
+        if (remaining <= 0 || audioContext.state !== "running") {
+          stopFocusPlayback();
+          return;
+        }
+        const source = audioContext.createBufferSource();
+        const volume = audioContext.createGain();
+        volume.gain.value = 0.45;
+        source.buffer = buffer;
+        source.loop = true;
+        source.connect(volume).connect(audioContext.destination);
+        source.onended = () => {
+          source.disconnect();
+          volume.disconnect();
+          if (focusPlayback === playback) focusPlayback = null;
+        };
+        playback.source = source;
+        source.start();
+        source.stop(audioContext.currentTime + remaining);
+      } catch {
+        if (focusPlayback !== playback) return;
+        soundError.textContent = "Focus sound couldn’t play.";
+        showSoundControl();
+      }
+    }
+
+    function syncFocusPlayback() {
+      const remaining = focusSecondsLeft();
+      const sound = focusSound.value;
+      if (remaining <= 0 || sound === "off" || audioContext?.state !== "running") {
+        stopFocusPlayback();
+      } else if (focusPlayback?.sound !== sound) {
+        stopFocusPlayback();
+        void playFocusSound(sound);
+      } else if (focusPlayback.source) {
+        focusPlayback.source.stop(audioContext.currentTime + remaining);
+      }
+    }
+
+    async function enableFocusPlayback() {
+      soundError.textContent = "";
+      if (focusSound.value === "off") {
+        stopFocusPlayback();
+        showSoundControl();
+        return;
+      }
+      try {
+        if (!audioContext) {
+          audioContext = new AudioContext();
+          audioContext.addEventListener("statechange", () => {
+            showSoundControl();
+            syncFocusPlayback();
+          });
+        }
+        if (!focusPlayback?.source) stopFocusPlayback();
+        await audioContext.resume();
+        syncFocusPlayback();
+      } catch {
+        soundError.textContent = "Focus sound couldn’t play.";
+      }
+      showSoundControl();
+    }
+
+    if (key && !window.pocusNativeFocusSound) {
+      byId("focusSoundOptions").hidden = false;
+      try {
+        const saved = localStorage.getItem("pocus-focus-sound");
+        if ([...focusSound.options].some((option) => option.value === saved)) focusSound.value = saved;
+      } catch { /* Sound selection still works for this visit. */ }
+      showSoundControl();
+      focusSound.addEventListener("change", () => {
+        try { localStorage.setItem("pocus-focus-sound", focusSound.value); } catch {}
+        void enableFocusPlayback();
+      });
+      enableSound.addEventListener("click", () => void enableFocusPlayback());
     }
 
     function report(message) {
@@ -263,6 +425,7 @@
       const time = timeText(Math.ceil(remaining));
       if (byId("time").textContent !== time) byId("time").textContent = time;
       byId("ring").style.setProperty("--sweep", (remaining / state.duration * 360) + "deg");
+      if (audioContext) syncFocusPlayback();
     }
 
     function render() {
@@ -279,10 +442,135 @@
       byId("toggle").disabled = byId("save").disabled = disabled;
       byId("reset").disabled = disabled || ready;
       byId("clearHistory").disabled = disabled || state.sessions === 0;
-      byId("total").textContent = totalText(state.totalFocusSeconds);
-      byId("count").textContent = state.sessions + (state.sessions === 1 ? " completed session" : " completed sessions");
+      if (!byId("historyPage").hidden && drawnHistoryDay !== +historyStart(new Date(), "day")) renderHistory();
       drawTime();
     }
+
+    let historySessions;
+    let historyPeriod = "week";
+    let historyDate;
+    let drawnHistoryDay;
+    const dayLabel = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" });
+    const shortDate = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+    const timeLabel = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "numeric" });
+    const monthLabel = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
+
+    function historyStart(date, period) {
+      const start = new Date(date);
+      start.setHours(0, 0, 0, 0);
+      if (period === "week") start.setDate(start.getDate() - (start.getDay() + 6) % 7);
+      if (period === "month") start.setDate(1);
+      start.setHours(0, 0, 0, 0);
+      return start;
+    }
+
+    function shiftHistoryDate(date, period, offset) {
+      const next = new Date(date);
+      if (period === "month") next.setMonth(next.getMonth() + offset);
+      else next.setDate(next.getDate() + (period === "week" ? 7 : 1) * offset);
+      return historyStart(next, period);
+    }
+
+    function renderHistory() {
+      if (!historySessions) return;
+      const now = new Date();
+      drawnHistoryDay = +historyStart(now, "day");
+      const currentStart = historyStart(now, historyPeriod);
+      const start = historyStart(historyDate ?? now, historyPeriod);
+      const end = shiftHistoryDate(start, historyPeriod, 1);
+      const finalDay = shiftHistoryDate(end, "day", -1);
+      const completed = historySessions.filter((session) => session.finishedAt >= start && session.finishedAt < end);
+      const seconds = completed.reduce((total, session) => total + session.seconds, 0);
+      const allTime = historySessions.reduce((total, session) => total + session.seconds, 0);
+
+      byId("historyRange").textContent = historyPeriod === "month" ? monthLabel.format(start)
+        : historyPeriod === "week" ? dateFormat.formatRange(start, finalDay) : dateFormat.format(start);
+      byId("previousHistory").disabled = !historySessions.some((session) => session.finishedAt < start);
+      byId("nextHistory").disabled = start >= currentStart;
+      byId("total").textContent = totalText(seconds);
+      byId("count").textContent = completed.length + (completed.length === 1 ? " completed session" : " completed sessions");
+      byId("allTime").textContent = "All-time focus · " + totalText(allTime);
+
+      const byDay = new Map();
+      for (const session of completed) {
+        const key = +historyStart(session.finishedAt, "day");
+        if (!byDay.has(key)) byDay.set(key, []);
+        byDay.get(key).push(session);
+      }
+      const days = [];
+      for (let date = start; date < end; date = shiftHistoryDate(date, "day", 1)) {
+        const sessions = byDay.get(+date) ?? [];
+        days.push({ date, sessions, seconds: sessions.reduce((total, session) => total + session.seconds, 0) });
+      }
+      drawHistoryChart(days, completed.length > 0);
+
+      byId("empty").hidden = completed.length > 0;
+      byId("empty").textContent = historySessions.length ? "No completed sessions in this period."
+        : "Completed focus sessions will appear here.";
+      const sections = days.reverse().filter((day) => day.sessions.length > 0).map((day) => {
+        const group = document.createElement("section");
+        if (historyPeriod !== "day") {
+          const heading = document.createElement("h3");
+          const total = document.createElement("span");
+          total.textContent = totalText(day.seconds);
+          heading.append(dayLabel.format(day.date), total);
+          group.append(heading);
+        }
+        const list = document.createElement("ul");
+        for (const session of day.sessions) {
+          const row = document.createElement("li");
+          const time = document.createElement("time");
+          const duration = document.createElement("span");
+          const finishedAt = new Date(session.finishedAt);
+          time.dateTime = finishedAt.toISOString();
+          time.textContent = timeLabel.format(finishedAt);
+          duration.textContent = totalText(session.seconds);
+          row.append(time, duration);
+          list.append(row);
+        }
+        group.append(list);
+        return group;
+      });
+      byId("sessions").replaceChildren(...sections);
+    }
+
+    function drawHistoryChart(days, hasSessions) {
+      byId("historyChart").hidden = !hasSessions || days.length <= 1;
+      if (byId("historyChart").hidden) return;
+      const highest = Math.max(1, ...days.map((day) => day.seconds));
+      const bars = days.map((day) => {
+        const bar = document.createElement("span");
+        bar.style.height = Math.max(2, 46 * day.seconds / highest) + "px";
+        if (day.seconds > 0) bar.className = "filled";
+        bar.title = shortDate.format(day.date) + " · " + totalText(day.seconds);
+        return bar;
+      });
+      byId("historyBars").replaceChildren(...bars);
+      byId("historyChartStart").textContent = shortDate.format(days[0].date);
+      byId("historyChartEnd").textContent = shortDate.format(days.at(-1).date);
+    }
+
+    function moveHistory(offset) {
+      const now = new Date();
+      const current = historyStart(now, historyPeriod);
+      const next = shiftHistoryDate(historyStart(historyDate ?? now, historyPeriod), historyPeriod, offset);
+      historyDate = next < current ? next : undefined;
+      renderHistory();
+    }
+
+    for (const button of byId("historyPeriods").querySelectorAll("button")) {
+      button.addEventListener("click", () => {
+        if (historyPeriod === button.value) return;
+        historyPeriod = button.value;
+        historyDate = undefined;
+        for (const item of byId("historyPeriods").querySelectorAll("button")) {
+          item.setAttribute("aria-pressed", String(item.value === historyPeriod));
+        }
+        renderHistory();
+      });
+    }
+    byId("previousHistory").addEventListener("click", () => moveHistory(-1));
+    byId("nextHistory").addEventListener("click", () => moveHistory(1));
 
     let loadingHistory = false;
     async function loadHistory() {
@@ -293,19 +581,9 @@
         const sessions = await request("/api/history");
         if (state.historyRevision !== revision) return;
         loadedHistoryRevision = revision;
-        byId("empty").hidden = sessions.length > 0;
-        byId("empty").textContent = "Completed focus sessions will appear here.";
-        byId("sessions").replaceChildren(...sessions.map((session) => {
-          const row = document.createElement("li");
-          const time = document.createElement("time");
-          const duration = document.createElement("span");
-          const finishedAt = new Date(session.finishedAt);
-          time.dateTime = finishedAt.toISOString();
-          time.textContent = dateFormat.format(finishedAt);
-          duration.textContent = Math.round(session.seconds / 60) + " min";
-          row.append(time, duration);
-          return row;
-        }));
+        historySessions = sessions;
+        if (!sessions.length) historyDate = undefined;
+        renderHistory();
       } catch {
         if (loadedHistoryRevision === undefined) byId("empty").textContent = "Reconnect to your Mac to load focus history.";
       } finally {
@@ -318,7 +596,10 @@
       byId("historyPage").hidden = !show;
       byId("timerTab").setAttribute("aria-pressed", String(!show));
       byId("historyTab").setAttribute("aria-pressed", String(show));
-      if (show) void loadHistory();
+      if (show) {
+        renderHistory();
+        void loadHistory();
+      }
     }
 
     byId("timerTab").addEventListener("click", () => showHistory(false));
@@ -334,7 +615,12 @@
       if (clearDialog.returnValue === "clear") void change("clearHistory", {}, confirmedHistoryRevision);
     });
     for (const action of ["focus", "break", "toggle", "reset"]) {
-      byId(action).addEventListener("click", () => void change(action));
+      byId(action).addEventListener("click", () => {
+        if (action === "toggle" && state?.stage !== "running"
+            && !byId("focusSoundOptions").hidden && focusSound.value !== "off"
+            && audioContext?.state !== "running") void enableFocusPlayback();
+        void change(action);
+      });
     }
     byId("settingsForm").addEventListener("submit", (event) => {
       event.preventDefault();
@@ -343,7 +629,10 @@
         breakMinutes: byId("breakMinutes").valueAsNumber
       });
     });
-    document.addEventListener("visibilitychange", () => void poll());
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopFocusPlayback();
+      else void poll();
+    });
     if (key) {
       void poll();
       setInterval(poll, 1000);

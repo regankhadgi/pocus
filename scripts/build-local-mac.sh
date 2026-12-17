@@ -16,6 +16,7 @@ xcrun swiftc -swift-version 5 -O -target "$(uname -m)-apple-macosx14.0" \
 
 icons="$root/Pocus/Assets.xcassets/AppIcon.appiconset"
 cp "$root/Pocus/PhoneCompanion.html" "$app/Contents/Resources/"
+cp -R "$root/Pocus/FocusSounds" "$app/Contents/Resources/"
 cp "$icons/ios-1024.png" "$app/Contents/Resources/PhoneIcon.png"
 for size in 16 32 128 256 512; do
     cp "$icons/mac-$size.png" "$work/Pocus.iconset/icon_${size}x${size}.png"

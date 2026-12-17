@@ -35,6 +35,20 @@
 		D01000000000000000000011 /* Pocus-Chime-10s.caf in Resources */ = {isa = PBXBuildFile; fileRef = D02000000000000000000012 /* Pocus-Chime-10s.caf */; };
 		D01000000000000000000012 /* Pocus-Bell-10s.caf in Resources */ = {isa = PBXBuildFile; fileRef = D02000000000000000000013 /* Pocus-Bell-10s.caf */; };
 		D01000000000000000000013 /* Pocus-Pulse-10s.caf in Resources */ = {isa = PBXBuildFile; fileRef = D02000000000000000000014 /* Pocus-Pulse-10s.caf */; };
+		C01000000000000000000015 /* FocusSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02000000000000000000015 /* FocusSound.swift */; };
+		D01000000000000000000015 /* FocusSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02000000000000000000015 /* FocusSound.swift */; };
+		C01000000000000000000016 /* FocusSounds in Resources */ = {isa = PBXBuildFile; fileRef = C02000000000000000000016 /* FocusSounds */; };
+		D01000000000000000000016 /* FocusSounds in Resources */ = {isa = PBXBuildFile; fileRef = C02000000000000000000016 /* FocusSounds */; };
+		C01000000000000000000017 /* FocusHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02000000000000000000017 /* FocusHistory.swift */; };
+		E01000000000000000000001 /* PocusApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02000000000000000000001 /* PocusApp.swift */; };
+		E01000000000000000000002 /* Dashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02000000000000000000002 /* Dashboard.swift */; };
+		E01000000000000000000003 /* TimerState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02000000000000000000003 /* TimerState.swift */; };
+		E01000000000000000000004 /* TimerStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02000000000000000000004 /* TimerStorage.swift */; };
+		E01000000000000000000005 /* TimerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02000000000000000000005 /* TimerController.swift */; };
+		E01000000000000000000006 /* FocusHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02000000000000000000017 /* FocusHistory.swift */; };
+		E01000000000000000000007 /* FocusSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02000000000000000000015 /* FocusSound.swift */; };
+		E01000000000000000000008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C02000000000000000000006 /* Assets.xcassets */; };
+		E01000000000000000000009 /* FocusSounds in Resources */ = {isa = PBXBuildFile; fileRef = C02000000000000000000016 /* FocusSounds */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -96,6 +110,11 @@
 		D02000000000000000000012 /* Pocus-Chime-10s.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; name = "Pocus-Chime-10s.caf"; path = "AlarmSounds/Pocus-Chime-10s.caf"; sourceTree = "<group>"; };
 		D02000000000000000000013 /* Pocus-Bell-10s.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; name = "Pocus-Bell-10s.caf"; path = "AlarmSounds/Pocus-Bell-10s.caf"; sourceTree = "<group>"; };
 		D02000000000000000000014 /* Pocus-Pulse-10s.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; name = "Pocus-Pulse-10s.caf"; path = "AlarmSounds/Pocus-Pulse-10s.caf"; sourceTree = "<group>"; };
+		C02000000000000000000015 /* FocusSound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSound.swift; sourceTree = "<group>"; };
+		C02000000000000000000016 /* FocusSounds */ = {isa = PBXFileReference; lastKnownFileType = folder; path = FocusSounds; sourceTree = "<group>"; };
+		C02000000000000000000017 /* FocusHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusHistory.swift; sourceTree = "<group>"; };
+		E02000000000000000000001 /* Pocus Standalone.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Pocus Standalone.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		E02000000000000000000002 /* Standalone-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Standalone-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -135,6 +154,10 @@
 				C02000000000000000000012 /* WiFiSyncServer.swift */,
 				C02000000000000000000013 /* WiFiSyncSheet.swift */,
 				C02000000000000000000014 /* PhoneCompanion.html */,
+				C02000000000000000000015 /* FocusSound.swift */,
+				C02000000000000000000017 /* FocusHistory.swift */,
+				E02000000000000000000002 /* Standalone-Info.plist */,
+				C02000000000000000000016 /* FocusSounds */,
 			);
 			path = Pocus;
 			sourceTree = "<group>";
@@ -144,6 +167,7 @@
 			children = (
 				C02000000000000000000010 /* Pocus.app */,
 				D0200000000000000000000C /* Pocus Wi-Fi.app */,
+				E02000000000000000000001 /* Pocus Standalone.app */,
 				D0200000000000000000000D /* PocusLiveActivity.appex */,
 			);
 			name = Products;
@@ -234,6 +258,22 @@
 			productReference = D0200000000000000000000D /* PocusLiveActivity.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		E05000000000000000000001 /* Pocus Standalone */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E07000000000000000000001 /* Build configuration list for PBXNativeTarget "Pocus Standalone" */;
+			buildPhases = (
+				E04000000000000000000001 /* Sources */,
+				E04000000000000000000002 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Pocus Standalone";
+			productName = "Pocus Standalone";
+			productReference = E02000000000000000000001 /* Pocus Standalone.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -269,6 +309,7 @@
 			targets = (
 				C05000000000000000000001 /* Pocus */,
 				D05000000000000000000001 /* Pocus Wi-Fi */,
+				E05000000000000000000001 /* Pocus Standalone */,
 				D05000000000000000000002 /* PocusLiveActivity */,
 			);
 		};
@@ -280,6 +321,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C01000000000000000000006 /* Assets.xcassets in Resources */,
+				C01000000000000000000016 /* FocusSounds in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -288,12 +330,22 @@
 			buildActionMask = 2147483647;
 			files = (
 				D0100000000000000000000B /* Assets.xcassets in Resources */,
+				D01000000000000000000016 /* FocusSounds in Resources */,
 				D0100000000000000000000E /* Pocus-Chime.caf in Resources */,
 				D0100000000000000000000F /* Pocus-Bell.caf in Resources */,
 				D01000000000000000000010 /* Pocus-Pulse.caf in Resources */,
 				D01000000000000000000011 /* Pocus-Chime-10s.caf in Resources */,
 				D01000000000000000000012 /* Pocus-Bell-10s.caf in Resources */,
 				D01000000000000000000013 /* Pocus-Pulse-10s.caf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E04000000000000000000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E01000000000000000000008 /* Assets.xcassets in Resources */,
+				E01000000000000000000009 /* FocusSounds in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -309,6 +361,8 @@
 				C01000000000000000000003 /* TimerState.swift in Sources */,
 				C01000000000000000000004 /* TimerStorage.swift in Sources */,
 				C01000000000000000000005 /* TimerController.swift in Sources */,
+				C01000000000000000000015 /* FocusSound.swift in Sources */,
+				C01000000000000000000017 /* FocusHistory.swift in Sources */,
 				C01000000000000000000007 /* PocusMacDelegate.swift in Sources */,
 				C01000000000000000000008 /* WiFiSyncServer.swift in Sources */,
 				C01000000000000000000009 /* WiFiSyncSheet.swift in Sources */,
@@ -327,6 +381,7 @@
 				D01000000000000000000006 /* PocusTimerActivity.swift in Sources */,
 				D01000000000000000000007 /* PhoneActivityController.swift in Sources */,
 				D0100000000000000000000D /* PhoneCompletionAlerts.swift in Sources */,
+				D01000000000000000000015 /* FocusSound.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -337,6 +392,20 @@
 				D01000000000000000000008 /* PhoneTimerSample.swift in Sources */,
 				D01000000000000000000009 /* PocusTimerActivity.swift in Sources */,
 				D0100000000000000000000A /* PocusLiveActivity.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E04000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E01000000000000000000001 /* PocusApp.swift in Sources */,
+				E01000000000000000000002 /* Dashboard.swift in Sources */,
+				E01000000000000000000003 /* TimerState.swift in Sources */,
+				E01000000000000000000004 /* TimerStorage.swift in Sources */,
+				E01000000000000000000005 /* TimerController.swift in Sources */,
+				E01000000000000000000006 /* FocusHistory.swift in Sources */,
+				E01000000000000000000007 /* FocusSound.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -593,6 +662,54 @@
 			};
 			name = Release;
 		};
+		E06000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D02000000000000000000009 /* Signing.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = 8YCHQA6GWT;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Pocus/Standalone-Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(POCUS_STANDALONE_BUNDLE_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		E06000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D02000000000000000000009 /* Signing.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = 8YCHQA6GWT;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Pocus/Standalone-Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(POCUS_STANDALONE_BUNDLE_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -628,6 +745,15 @@
 			buildConfigurations = (
 				D06000000000000000000003 /* Debug */,
 				D06000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E07000000000000000000001 /* Build configuration list for PBXNativeTarget "Pocus Standalone" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E06000000000000000000001 /* Debug */,
+				E06000000000000000000002 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

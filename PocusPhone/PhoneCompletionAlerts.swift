@@ -414,6 +414,7 @@ struct CompletionAlertSettings: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var mode: CompletionAlertMode
     @Binding var sound: CompletionAlarmSound
+    @Binding var focusSound: FocusSound
     @State private var previewPlayer: AVAudioPlayer?
     let alarmProblem: String?
     let timedAlertProblem: String?
@@ -427,6 +428,15 @@ struct CompletionAlertSettings: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Picker("Focus sound", selection: $focusSound) {
+                        ForEach(FocusSound.allCases, id: \.self) { sound in
+                            Text(sound.title).tag(sound)
+                        }
+                    }
+                } footer: {
+                    Text("Plays while your focus timer is running.")
+                }
                 Section {
                     Picker("When a timer finishes", selection: $mode) {
                         Text("Off").tag(CompletionAlertMode.off)
@@ -476,7 +486,7 @@ struct CompletionAlertSettings: View {
                     }
                 }
             }
-            .navigationTitle("Timer alerts")
+            .navigationTitle("Timer sounds")
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: sound) { previewPlayer?.stop() }
             .onChange(of: mode) { previewPlayer?.stop() }

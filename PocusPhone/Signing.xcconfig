@@ -1,2 +1,4 @@
 // Change this identifier if it is already registered to another Xcode team.
 POCUS_PHONE_BUNDLE_ID = com.pocusapp.wifiphone
+
+POCUS_STANDALONE_BUNDLE_ID = com.pocusapp.standalone
