@@ -6,6 +6,21 @@ Finishing a focus session adds its duration and completion time to Focus history
 
 On Mac, the Pocus icon in the menu bar shows the live countdown while the timer runs, even with the window minimized. Click it to reopen the timer. At the end of focus, Pocus prompts you to take a break. At the end of a break, it prompts you to start focusing again.
 
+## Screenshots
+
+**Mac dashboard**
+
+![Pocus on Mac with a running focus timer and weekly focus history](docs/screenshots/mac-dashboard.png)
+
+**Pocus Local on iPhone**
+
+<p>
+  <img src="docs/screenshots/iphone-timer.png" alt="Pocus Local on iPhone with a running focus timer" width="260">
+  <img src="docs/screenshots/iphone-history.png" alt="Pocus Local on iPhone showing the weekly focus history dashboard" width="260">
+</p>
+
+History screenshots use sample sessions.
+
 ## Run on this Mac
 
 If you downloaded a Mac release ZIP, unzip it in Finder, drag **Pocus.app** into **Applications**, and double-click it there.
