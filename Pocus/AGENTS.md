@@ -9,6 +9,7 @@
 - `Dashboard.swift` contains the countdown, settings, and history. Keep controls and countdown values accessible, and check both wide and compact layouts when editing the dashboard.
 - The **Pocus Standalone** iPhone target uses `Standalone-Info.plist` and local storage. Keep the shared iPhone dashboard usable with no Mac pairing or iCloud account.
 - `PocusApp.swift` selects storage from the app configuration. Keep Apple-platform-specific APIs behind the appropriate platform checks.
+- `MacFocus.swift` runs the locally selected macOS Shortcuts in sequence for a running focus timer. Keep the integration opt-in and keep the cleanup shortcut available until it succeeds.
 - `PocusMacDelegate.swift` owns the Mac timer's app-level polling, menu bar, and local notifications. Keep these active with the dashboard minimized or closed. Use the existing dashboard when the menu bar timer is clicked and bring the running app to the foreground. Derive the menu bar countdown and notification time from the shared timer deadline.
 - `WiFiSyncServer.swift` and `WiFiSyncSheet.swift` enable opt-in iPhone pairing for the local Mac build. `PhoneCompanion.html` serves both Safari and the native iPhone app. Authenticate API requests with the pairing key and route web commands through the shared controller. Use the timer revision for timer commands and the history revision for Clear History and refreshing the phone's log.
 

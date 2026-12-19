@@ -12,7 +12,9 @@ private let gold = Color(red: 0.98, green: 0.85, blue: 0.58)
 struct Dashboard: View {
     @ObservedObject var controller: TimerController
     var onPhoneSync: (() -> Void)? = nil
-    #if os(iOS)
+    #if os(macOS)
+    @EnvironmentObject private var macFocus: MacFocus
+    #else
     @Environment(\.scenePhase) private var scenePhase
     #endif
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -182,6 +184,14 @@ struct Dashboard: View {
                     .foregroundStyle(gold)
                     .multilineTextAlignment(.center)
             }
+            #if os(macOS)
+            if let problem = macFocus.problem {
+                Text(problem)
+                    .font(.footnote)
+                    .foregroundStyle(gold)
+                    .multilineTextAlignment(.center)
+            }
+            #endif
             Label(status.1, systemImage: status.0)
                 .font(.footnote.weight(.medium))
                 .foregroundStyle(status.2)
@@ -585,6 +595,10 @@ private struct HistoryColumn: View {
 
 private struct DurationSettings: View {
     @Environment(\.dismiss) private var dismiss
+    #if os(macOS)
+    @EnvironmentObject private var macFocus: MacFocus
+    @State private var configuringMacFocus = false
+    #endif
     @State private var focusMinutes: String
     @State private var breakMinutes: String
     @State private var focusSound: FocusSound
@@ -617,6 +631,16 @@ private struct DurationSettings: View {
                     }
                 }
                 .pickerStyle(.menu)
+                #if os(macOS)
+                HStack {
+                    Text("Mac Focus")
+                    Spacer()
+                    Button(macFocus.shortcuts == nil ? "Set Up…" : "Configure…") {
+                        configuringMacFocus = true
+                    }
+                    .accessibilityLabel("Configure Mac Focus")
+                }
+                #endif
             }
             HStack {
                 Button("Cancel", role: .cancel) { dismiss() }
@@ -645,6 +669,11 @@ private struct DurationSettings: View {
         .background(panel.ignoresSafeArea())
         .foregroundStyle(paper)
         .presentationDetents([.medium, .large])
+        #if os(macOS)
+        .sheet(isPresented: $configuringMacFocus) {
+            MacFocusSettings(focus: macFocus)
+        }
+        #endif
     }
 
     private func durationField(_ title: String, value: Binding<String>, range: ClosedRange<Int>) -> some View {

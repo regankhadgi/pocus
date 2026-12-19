@@ -11,6 +11,7 @@ final class PocusMacDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
     static let windowID = "pocus"
 
     let controller = TimerController()
+    let macFocus = MacFocus()
     lazy var wifiSync = WiFiSyncServer(controller: controller)
     var openDashboard: (() -> Void)?
 
@@ -20,6 +21,7 @@ final class PocusMacDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
     private var displayTicks: AnyCancellable?
     private var dataObservation: AnyCancellable?
     private var accountObservation: AnyCancellable?
+    private var focusObservation: AnyCancellable?
     private var monitorTask: Task<Void, Never>?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -38,6 +40,11 @@ final class PocusMacDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
         accountObservation = NotificationCenter.default.publisher(for: .CKAccountChanged)
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.controller.accountChanged() }
+        focusObservation = controller.$data.map(\.snapshot.timer).removeDuplicates()
+            .combineLatest(controller.$connection)
+            .sink { [weak self] timer, connection in
+                if connection == .connected { self?.macFocus.update(timer: timer, at: .now) }
+            }
         monitorTask = Task { [controller] in await controller.monitor() }
     }
 
@@ -48,6 +55,15 @@ final class PocusMacDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let cleanup = macFocus.prepareToQuit() else { return .terminateNow }
+        Task {
+            await cleanup.value
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -108,7 +124,10 @@ final class PocusMacDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
         }
         button.toolTip = "Pocus · \(description)"
         button.setAccessibilityLabel("Pocus, \(description)")
-        if timer.deadline.map({ $0 <= now }) ?? true { displayTicks = nil }
+        if timer.deadline.map({ $0 <= now }) ?? true {
+            displayTicks = nil
+            if timer.deadline != nil { macFocus.update(timer: timer, at: now) }
+        }
     }
 
     private func spokenTime(_ seconds: Int) -> String {

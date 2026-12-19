@@ -49,6 +49,8 @@
 		E01000000000000000000007 /* FocusSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02000000000000000000015 /* FocusSound.swift */; };
 		E01000000000000000000008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C02000000000000000000006 /* Assets.xcassets */; };
 		E01000000000000000000009 /* FocusSounds in Resources */ = {isa = PBXBuildFile; fileRef = C02000000000000000000016 /* FocusSounds */; };
+		C01000000000000000000018 /* MacFocus.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02000000000000000000018 /* MacFocus.swift */; };
+		C01000000000000000000019 /* MacFocusSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02000000000000000000019 /* MacFocusSettings.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -115,6 +117,8 @@
 		C02000000000000000000017 /* FocusHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusHistory.swift; sourceTree = "<group>"; };
 		E02000000000000000000001 /* Pocus Standalone.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Pocus Standalone.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		E02000000000000000000002 /* Standalone-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Standalone-Info.plist"; sourceTree = "<group>"; };
+		C02000000000000000000018 /* MacFocus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacFocus.swift; sourceTree = "<group>"; };
+		C02000000000000000000019 /* MacFocusSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacFocusSettings.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -150,6 +154,8 @@
 				C02000000000000000000007 /* Info.plist */,
 				C02000000000000000000008 /* Pocus-iOS.entitlements */,
 				C02000000000000000000009 /* Pocus-macOS.entitlements */,
+				C02000000000000000000018 /* MacFocus.swift */,
+				C02000000000000000000019 /* MacFocusSettings.swift */,
 				C02000000000000000000011 /* PocusMacDelegate.swift */,
 				C02000000000000000000012 /* WiFiSyncServer.swift */,
 				C02000000000000000000013 /* WiFiSyncSheet.swift */,
@@ -363,6 +369,8 @@
 				C01000000000000000000005 /* TimerController.swift in Sources */,
 				C01000000000000000000015 /* FocusSound.swift in Sources */,
 				C01000000000000000000017 /* FocusHistory.swift in Sources */,
+				C01000000000000000000018 /* MacFocus.swift in Sources */,
+				C01000000000000000000019 /* MacFocusSettings.swift in Sources */,
 				C01000000000000000000007 /* PocusMacDelegate.swift in Sources */,
 				C01000000000000000000008 /* WiFiSyncServer.swift in Sources */,
 				C01000000000000000000009 /* WiFiSyncSheet.swift in Sources */,

@@ -44,6 +44,15 @@ The script creates `.build/Pocus.app` inside the project folder. Install it from
 
 To run the local build directly from the project folder, use `open .build/Pocus.app`. The local build saves its timer, settings, and history on your Mac. It shows a Pocus popup near the menu bar at the end of each phase.
 
+## Use a macOS Focus with Pocus
+
+1. Open **Shortcuts** on your Mac and create two shortcuts. In the first, add **Set Focus** and turn on your preferred Focus, such as **Work** or **Do Not Disturb**, until turned off. In the second, add **Set Focus** and turn off that same Focus. Give them unique names, such as **Pocus Focus On** and **Pocus Focus Off**.
+2. In Pocus, open **Timer settings → Mac Focus → Set Up**. Turn on the option, select your start and end shortcuts, then click **Save**.
+
+Pocus runs the start shortcut when you start or resume focus and the end shortcut when you pause, reset, finish, or quit. A focus timer started from a paired iPhone also triggers the Mac shortcut. Breaks do not turn on a macOS Focus. This setting is saved on the Mac and is off by default.
+
+Use shortcuts that run without asking for input. If a shortcut fails, check it in Shortcuts and use **Retry shortcut** in Pocus. macOS can share a Focus with your other Apple devices when **Share Across Devices** is enabled. [Apple’s Mac Focus guide](https://support.apple.com/guide/mac-help/mchl613dc43f/mac)
+
 ## Free iPhone sync over Wi-Fi
 
 1. Open the local Mac build, click **iPhone**, and select **Start Wi-Fi sync** while both devices are on the same private Wi-Fi network.

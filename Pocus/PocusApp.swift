@@ -35,6 +35,7 @@ private struct MacDashboard: View {
         Dashboard(controller: delegate.controller, onPhoneSync: delegate.controller.containerIdentifier == nil
             ? { showingPhoneSync = true }
             : nil)
+            .environmentObject(delegate.macFocus)
             .sheet(isPresented: $showingPhoneSync) {
                 WiFiSyncSheet(server: delegate.wifiSync)
             }
